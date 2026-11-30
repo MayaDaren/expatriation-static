@@ -19,6 +19,8 @@ Depuis le 18/11/2026 vers 20:28 (Paris), `ukr/ukrnavwww1.js` est servi en v1.6.0
 
 Depuis le 19/11/2026 vers 00:02 (Paris), `ukr/ukrnavwww1.js` est servi en v1.7.0 = `2c51cc22fcbdf2716af5ad230075c2979bb6eb34` (script Webflow `ukrnavwww1` 1.3.0, `sha384-04dNwzQSPobiKzX1gkobDKCSksVJkysKVRtZ/0pwMEn1Y55fIc/e7vpnL3Z2Ff9n`) : liens du menu aux valeurs de 1440 px (14 px, 1,68 px, padding 5/14 px) dès 992 px, paliers fins des liens retirés, paliers de largeur de la recherche gardés.
 
+Depuis le 30/11/2026 (production expat-ukraine), `ukr/ukrbilanband6.js` est servi en v1.8.0 = `2370a50536bfebd832ea5d7a6c7fc6079bc69f93` (script Webflow `ukrbilanband6` 1.4.0, `sha384-oBHRfYIsvcH0JcifCyahYh8OJAok0YWwrRWwwKIt4VUmVbKOE65w5EPZXg7gtUq2`) : « votre scénario argumenté » (le Plan d’expatriation Ukraine porte sur un seul scénario, décision de Sidney).
+
 Ils étaient servis par app.expatriation.io (Vercel) jusqu'au 08/11/2026. La suspension du compte Vercel le 06/11 a fait disparaître le bandeau de consentement, GA4 et les bandes de www.
 
 ## Règles
