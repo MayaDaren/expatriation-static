@@ -334,6 +334,73 @@
     maj(); garde(un(b, '.gx-leg'), N.length, function (i) { dit(C[N[i]]); }, function () { return N.indexOf(s.value); });
   };
 
+  /* ---- lot B : papiers, prestation, visa, achat, population ---- */
+  /* Une ou deux questions, une réponse. Toutes les réponses sont dans l'article ; data-k = les choix qui y mènent (« 0-1 1-1 ») */
+  function reponses(b) {
+    var G = tous(b, '.gx-onglets'), R = tous(b, '.gx-reponses>li'), dit = un(b, '.gx-dit');
+    var C = G.map(function (g) { return tous(g, 'span').findIndex(function (s) { return s.className === 'on'; }); });
+    function cherche() {
+      var k = C.join('-');
+      return R.filter(function (r) { return r.getAttribute('data-k').split(' ').indexOf(k) >= 0; })[0];
+    }
+    if (!cherche()) throw new Error('réponse absente');
+    G.forEach(function (g, n) {
+      g.previousElementSibling.id = 'gxq-' + b.getAttribute('data-gx') + '-' + n;
+      onglets(b, function (i) {
+        C[n] = i;
+        var r = cherche();
+        R.forEach(function (x) { x.classList.toggle('on', x === r); });
+        dit.textContent = tous(r, '.gx-rep,dt,dd').map(function (e) { return e.textContent; }).join('. ');
+      }, g);
+    });
+  }
+  FIG.papiers = FIG.prestation = FIG.visa = reponses;
+
+  /* Achat : des parts du prix. data-prix = le plus bas|le plus haut|pas|départ ; data-cours = dinars pour un euro ; data-part sur chaque ligne */
+  FIG.achat = function (b) {
+    var P = table(b, 'prix')[0].map(Number), cours = +b.getAttribute('data-cours'), L = tous(b, '[data-part]'), z = un(b, '.gx-reglages');
+    var euros = function (d) { return nf(+(d / cours).toPrecision(3)) + NB + '€'; };
+    if (!cours || P.some(isNaN)) throw new Error('valeur illisible');
+    z.textContent = '';
+    var c = curseur(z, 'Prix du logement', P[0], P[1], P[2], P[3], function (v) { return nf(v) + NB + 'dinars'; }, maj);
+    function maj() {
+      ecrit(b, 'euros', euros(+c.value));
+      L.forEach(function (l) {
+        var d = c.value * l.getAttribute('data-part') / 100;
+        un(l, 'b').textContent = nf(d) + NB + 'DA'; un(l, 'small').textContent = euros(d);
+      });
+    }
+    maj();
+  };
+
+  /* Population par année. data-annees = année|nés ici|nés ailleurs|total, en milliers, parts vides si elles ne sont pas publiées ; data-haut = haut de l'axe.
+     Le curseur va d'une année connue à l'autre : la plus proche du doigt, la suivante au clavier */
+  FIG.population = function (b) {
+    var A = table(b, 'annees'), haut = +b.getAttribute('data-haut'), z = un(b, '.gx-reglages'), P = un(b, '.gx-nes'), an = un(b, '.gx-an');
+    var N = A.map(function (l) { return +l[0]; }), bas = N[0], fin = N[N.length - 1], k = N.indexOf(+un(z, 'b').textContent), doigt = false;
+    if (k < 0 || !haut || A.some(function (l) { return !+l[3]; })) throw new Error('valeur illisible');
+    function unite(m) { return NB + 'million' + (m < 2000 ? '' : 's'); }
+    z.textContent = '';
+    z.addEventListener('pointerdown', function () { doigt = true; });
+    z.addEventListener('change', function () { doigt = false; });
+    /* avant l'écouteur du curseur */
+    z.addEventListener('input', function (e) {
+      var v = +e.target.value, i = N.indexOf(v), d = v - N[k];
+      if (i < 0) i = !doigt && Math.abs(d) < 6 ? k + (d > 0 ? 1 : -1) : N.reduce(function (p, n, j) { return Math.abs(n - v) < Math.abs(N[p] - v) ? j : p; }, 0);
+      k = Math.max(0, Math.min(N.length - 1, i)); e.target.value = N[k];
+    }, true);
+    curseur(z, 'Année', bas, fin, 1, N[k], String, maj);
+    function maj() {
+      var l = A[k], seul = !l[1];
+      ecrit(b, 'total', nf(l[3] / 1000, 1, true)); ecrit(b, 'unite', unite(l[3]).slice(1));
+      ecrit(b, 'an', 'en ' + l[0] + (seul ? ', total seul' : ''));
+      P.style.visibility = seul ? 'hidden' : '';
+      if (!seul) { ecrit(b, 'ici', nf(l[1] / 1000, 1, true) + unite(l[1])); ecrit(b, 'hors', nf(l[2] / 1000, 1, true) + unite(l[2])); }
+      an.style.setProperty('--a', (l[0] - bas) / (fin - bas) * 100 + '%'); an.style.setProperty('--h', l[3] / haut * 100 + '%');
+    }
+    maj();
+  };
+
   /* ---- lot D : retours de Belgique, du Canada et du Maroc, États-Unis, Prague ---- */
   /* curseur et situe viennent du lot A, déjà dans main */
   /* réglages d'une figure : data-xxx = libellé|début|fin|pas|départ|unité */
