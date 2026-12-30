@@ -27,6 +27,8 @@ Depuis le 30/12/2026 (production www vers 01:25, Paris), `js/www-bilan-band8.js`
 
 `js/www-graphiques1.js` = `5af2647188483cba660644fa80dc95929a7a9f4a` (`sha384-i31UIeYPFrvJpT4I5ATMGBNZ3HxvAoYQxf+dlePBoC8T8xXwFTbhkct2kt2+WTZl`) : graphiques interactifs des articles du blog. Chargé par l’article lui-même, dans son dernier bloc de graphique, et non par un script Webflow : chaque article garde l’adresse et le hash de sa version. Le fichier ne contient aucune valeur, les chiffres sont dans le HTML de l’article (attributs `data-`, voir l’en-tête du fichier). Pilote du 30/12/2026 sur le site de test : `budget-expatriation-thailande`.
 
+Lot C, version `a928dbf72bac7d0008930c802d15aa7977bf7381` (`sha384-xDbUy6wG4uHDcOaer5jn8bZZdimR5qMjvv9m/melJKa6B7I/vC7DRWj4Vvn+xIo3`) : cinq figures ajoutées, rien de changé pour l’article de Thaïlande, qui garde sa version. Articles : `frontaliers-suisse-ce-qui-change-1er-janvier`, `rentrer-en-france-apres-la-suisse`, `rentrer-en-france-apres-le-royaume-uni`, `sinstaller-en-suisse-depuis-la-france`, `travailler-au-liechtenstein`. Site de test d’abord (30/12/2026).
+
 Ils étaient servis par app.expatriation.io (Vercel) jusqu'au 08/11/2026. La suspension du compte Vercel le 06/11 a fait disparaître le bandeau de consentement, GA4 et les bandes de www.
 
 ## Règles
