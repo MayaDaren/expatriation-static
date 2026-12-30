@@ -21,6 +21,10 @@ Depuis le 19/11/2026 vers 00:02 (Paris), `ukr/ukrnavwww1.js` est servi en v1.7.0
 
 Depuis le 30/11/2026 (production expat-ukraine), `ukr/ukrbilanband6.js` est servi en v1.8.0 = `2370a50536bfebd832ea5d7a6c7fc6079bc69f93` (script Webflow `ukrbilanband6` 1.4.0, `sha384-oBHRfYIsvcH0JcifCyahYh8OJAok0YWwrRWwwKIt4VUmVbKOE65w5EPZXg7gtUq2`) : « votre scénario argumenté » (le Plan d’expatriation Ukraine porte sur un seul scénario, décision de Sidney).
 
+Depuis le 30/12/2026 (production www vers 01:25, Paris), `js/www-bilan-band8.js` = `67c56dc876bfb9114b390062e4d50b0bd0576e9c` (script Webflow `wwwbilanband7` 1.3.0, pied de page, `sha384-JWCVeIdopmZroz5gvwov2RpnEridlpVauTcifa8ftbltp/UFAgdI4UvR9+AJCZ/7`) remplace `js/www-bilan-band7.js` : le bloc « Votre plan d’expatriation » n’est plus ajouté aux articles, guides et pages du glossaire. Les pages `/service/` ne changent pas.
+
+`js/www-insecables1.js` = `007bd5f2adbaa331d60faffab606e6b546f9e1ba` (script Webflow `wwwinsecables1` 1.0.0, pied de page, après tous les autres, `sha384-AZrtG7oxQ3CMGMfVLIPKDKfHJoRBz0AFt6h3eqTynMSqf6u9jKLljmFSQFGGkiGa`) : espaces insécables à l’affichage sur tout www sauf `/en`, sans toucher aux textes du CMS. Sur le site de test le 30/12/2026, en production après l’accord de Maya.
+
 Ils étaient servis par app.expatriation.io (Vercel) jusqu'au 08/11/2026. La suspension du compte Vercel le 06/11 a fait disparaître le bandeau de consentement, GA4 et les bandes de www.
 
 ## Règles
