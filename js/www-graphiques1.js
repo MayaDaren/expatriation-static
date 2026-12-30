@@ -334,6 +334,77 @@
     maj(); garde(un(b, '.gx-leg'), N.length, function (i) { dit(C[N[i]]); }, function () { return N.indexOf(s.value); });
   };
 
+  /* ---- lot D : retours de Belgique, du Canada et du Maroc, États-Unis, Prague ---- */
+  /* curseur et situe viennent du lot A, déjà dans main */
+  /* réglages d'une figure : data-xxx = libellé|début|fin|pas|départ|unité */
+  function reglage(b, nom, f) {
+    var R = table(b, nom)[0], n = R.slice(1, 5).map(Number);
+    if (n.some(isNaN)) throw new Error('valeur illisible');
+    return curseur(un(b, '.gx-reglages'), R[0], n[0], n[1], n[2], n[3], function (v) { return nf(v) + NB + R[5]; }, f);
+  }
+  /* place gardée pour un curseur : L = valeurs qui donnent les réponses les plus longues ; dit() sans valeur lit le curseur */
+  function gardeCurseur(e, L, dit) { garde(e, L.length, function (i) { if (i < 0) dit(); else dit(L[i]); }, function () { return -1; }); }
+
+  /* Belgique : le jour du versement. data-cas = pays|règle|place sur la ligne */
+  FIG.capital = function (b) {
+    var cas = table(b, 'cas'), v = un(b, '.gx-vous'), k = 0;
+    function maj(i) { k = i; ecrit(b, 'pays', cas[i][0]); ecrit(b, 'regle', cas[i][1]); v.style.setProperty('--a', cas[i][2] + '%'); }
+    onglets(b, maj); garde(un(b, '.gx-leg'), cas.length, maj, function () { return k; });
+  };
+  /* États-Unis : la circonscription du lecteur. data-parts = libellé|part, dans l'ordre des barres */
+  FIG.district = function (b) {
+    var P = table(b, 'parts'), B = tous(b, '.gx-barres li');
+    var s = liste(b, 'district', 'Circonscription consulaire', P.map(function (p, i) { return [i, p[0]]; }), maj);
+    function maj() {
+      B.forEach(function (l, i) { l.classList.toggle('on', i === +s.value); });
+      ecrit(b, 'nombre', un(B[s.value], 'b').textContent); ecrit(b, 'part', P[s.value][1]);
+    }
+    maj();
+  };
+  /* Prague : net = data-net (part du brut|crédit), jusqu'au seuil ; reste après data-budget ; data-cours ; repères sur la ligne */
+  FIG.prague = function (b) {
+    var N = table(b, 'net')[0].map(Number), budget = +b.getAttribute('data-budget'), cours = +b.getAttribute('data-cours'), axe = table(b, 'axe')[0].map(Number);
+    var Q = tous(b, '.gx-ligne [data-v]').map(val), Z = table(b, 'zones')[0], v = un(b, '.gx-vous'), lien = un(b, '.gx-lien a');
+    b.querySelector('.gx-reglages').textContent = '';
+    var c = reglage(b, 'brut', function () { dit(); });
+    function dit(x) {
+      var g = x || +c.value, net = Math.round(g * N[0] / 100 + N[1]), r = net - budget, z = Q.filter(function (q) { return g > q; }).length;
+      if (isNaN(net + r)) throw new Error('valeur illisible');
+      ecrit(b, 'net', nf(net) + NB + 'CZK'); ecrit(b, 'euros', nf(net / cours) + NB + '€');
+      ecrit(b, 'reste', (r < 0 ? 'Il manque ' : 'Il reste ') + nf(Math.abs(r)) + NB + 'CZK ' + (r < 0 ? 'pour' : 'après')); ecrit(b, 'zone', Z[z]);
+      situe(v, (g - axe[0]) / (axe[1] - axe[0]) * 100);
+      lien.href = lien.href.replace(/salary=\d+/, 'salary=' + g * 12);
+    }
+    dit(); gardeCurseur(un(b, '.gx-leg'), [35000, 50000, 65000, 100000, 140000], dit);
+  };
+  /* Canada : la SV suit à partir de data-seuil années. data-reponses = titre|phrase, sous le seuil puis au seuil */
+  FIG.sv = function (b) {
+    var seuil = +b.getAttribute('data-seuil'), R = table(b, 'reponses'), axe = table(b, 'annees')[0].map(Number), v = un(b, '.gx-vous');
+    un(b, '.gx-reglages').textContent = '';
+    var c = reglage(b, 'annees', function () { dit(); });
+    function dit(x) {
+      var a = x || +c.value, r = R[a < seuil ? 0 : 1], m = seuil - a;
+      ecrit(b, 'suit', r[0]); ecrit(b, 'regle', r[1].replace('{a}', a).replace('{m}', m + NB + (m > 1 ? 'ans' : 'an')));
+      situe(v, (a - axe[1]) / (axe[2] - axe[1]) * 100);
+    }
+    dit(); gardeCurseur(un(b, '.gx-leg'), [+axe[1], seuil - 1, seuil, +axe[2]], dit);
+  };
+  /* Maroc : le plus élevé de deux montants. data-taux = % du profit|% du prix ; data-dit = phrase si le profit, le prix l'emporte */
+  FIG.vente = function (b) {
+    var T = table(b, 'taux')[0].map(Number), D = table(b, 'dit')[0], B = tous(b, '.gx-barres li');
+    un(b, '.gx-reglages').textContent = '';
+    var x = reglage(b, 'prix', maj), p = reglage(b, 'profit', maj);
+    function maj() {
+      /* le profit ne dépasse pas le prix */
+      if (+p.value > +x.value) { p.value = x.value; p.dispatchEvent(new Event('input')); return; }
+      var m = [p.value * T[0] / 100, x.value * T[1] / 100], h = Math.max(m[0], m[1]);
+      if (isNaN(h)) throw new Error('valeur illisible');
+      B.forEach(function (l, i) { l.style.setProperty('--v', m[i] / h * 100 + '%'); un(l, 'b').textContent = nf(m[i]); l.classList.toggle('on', m[i] === h); });
+      ecrit(b, 'impot', nf(h)); ecrit(b, 'regle', D[m[0] === m[1] ? 2 : m[0] > m[1] ? 0 : 1]);
+    }
+    maj();
+  };
+
   function demarre() {
     tous(document, '.gx[data-gx]').forEach(function (b) {
       var f = FIG[b.getAttribute('data-gx')];
