@@ -31,6 +31,8 @@ Lot C, version `a928dbf72bac7d0008930c802d15aa7977bf7381` (`sha384-xDbUy6wG4uHDc
 
 Lot A, version `d4316aa1cf956eb8887e904eaa0270f29c27e5c2` (`sha384-CC2vcwBcOgHZclV+yqQyEj7FgDb20zb0TAc3idDYPBg18a01dZWYDF7eWfjXo4ev`) : cinq figures ajoutées (pays, cent, rente, rang, cantons), sur la base du lot C ; les articles déjà en ligne gardent leur version. Articles : `meilleurs-pays-pour-expatries-francais`, `pays-plus-facile-immigrer-europe`, `13e-rente-avs-a-letranger`, `meilleurs-pays-vivre-expatriation-2026`, `budget-expatriation-suisse`. Site de test d’abord (30/12/2026).
 
+Lot D, version `a96707f6e423d42824630a3cb4daca7b33e021fc` (`sha384-E8gQU+ZQinm/60jcdgSjsm649NPTq56mNlMy0ULtXxD30LDOmE/NVtDYsdi4n1NU`) : cinq figures ajoutées (capital, district, prague, sv, vente), sur la base du lot A ; les articles déjà en ligne gardent leur version. Articles : `rentrer-en-france-apres-la-belgique`, `francais-aux-etats-unis-chiffres`, `rentrer-en-france-apres-le-canada` d’abord ; `salaire-prague-brut-net` et `rentrer-en-france-apres-le-maroc` à partir du 02/01/2027. Site de test d’abord (30/12/2026).
+
 Ils étaient servis par app.expatriation.io (Vercel) jusqu'au 08/11/2026. La suspension du compte Vercel le 06/11 a fait disparaître le bandeau de consentement, GA4 et les bandes de www.
 
 ## Règles
