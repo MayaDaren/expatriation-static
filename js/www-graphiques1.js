@@ -8,6 +8,7 @@
  *   data-gx="nom"   figure, voir FIG plus bas
  *   data-c="nom"    mot du texte remplace par une commande
  *   data-s="nom"    mot du texte recalcule par le script
+ *   data-villes="Bangkok|649|326|645;..."   valeurs de la figure, une ligne par choix, sur le bloc
  *   data-v="1.5"    valeur exacte, si elle differe du nombre affiche
  */
 (function () {
@@ -15,8 +16,9 @@
   var NB = '\u00a0', FIG = {};
   var un = function (b, s) { return b.querySelector(s); };
   var tous = function (b, s) { return Array.prototype.slice.call(b.querySelectorAll(s)); };
-  /* 1294 -> « 1 294 », avec d decimales */
+  /* 1294 -> « 1 294 » ; d decimales, aucune si le nombre arrondi est entier (3, pas 3,0) */
   function nf(x, d) {
+    if (d && Number.isInteger(+x.toFixed(d))) d = 0;
     return x.toLocaleString('fr-FR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace(/[\s\u202f]/g, NB);
   }
   /* valeur d'un element : data-v, sinon le nombre affiche */
@@ -24,6 +26,10 @@
     var v = e.hasAttribute('data-v') ? e.getAttribute('data-v') : e.textContent.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.').replace(/[^\d.+-]/g, '');
     if (v === '' || isNaN(v)) throw new Error('valeur illisible : ' + e.textContent);
     return +v;
+  }
+  /* data-nom="a|1|2;b|3|4" -> [['a','1','2'],['b','3','4']] */
+  function table(b, nom) {
+    return b.getAttribute('data-' + nom).split(';').map(function (l) { return l.split('|'); });
   }
   function ecrit(b, nom, t) {
     tous(b, '[data-s="' + nom + '"]').forEach(function (e) { if (e.textContent !== t) e.textContent = t; });
@@ -55,23 +61,24 @@
     return s;
   }
 
-  /* Budget par ville : phrase a completer, position sur une ligne */
+  /* Budget par ville : phrase a completer, position sur une ligne
+     data-villes = ville|vie courante|loyer de la zone 1|loyer de la zone 2 ; data-zones ; data-assurance = basse|haute */
   FIG.budget = function (b) {
-    var lignes = tous(b, 'tbody tr'), zones = tous(b, 'thead [data-zone]'), ass = tous(b, 'tfoot [data-v]').map(val);
-    var rep = tous(b, '.gx-ligne [data-v]').map(val), max = rep[rep.length - 1], salaire = rep[0];
+    var villes = table(b, 'villes'), zones = table(b, 'zones')[0], ass = table(b, 'assurance')[0].map(Number);
+    var rep = tous(b, '.gx-ligne [data-v]').map(val), max = rep[rep.length - 1], salaire = rep[0], vous = un(b, '.gx-vous');
     var D10 = function (x) { return Math.round(x / 10) * 10; };
-    var ville = liste(b, 'ville', 'Ville', lignes.map(function (l, i) { return [i, un(l, 'th').textContent]; }), maj);
-    var zone = liste(b, 'zone', 'Emplacement', zones.map(function (z) { return [z.cellIndex, z.getAttribute('data-zone')]; }), maj);
+    var ville = liste(b, 'ville', 'Ville', villes.map(function (v, i) { return [i, v[0]]; }), maj);
+    var zone = liste(b, 'zone', 'Emplacement', zones.map(function (z, i) { return [i, z]; }), maj);
     function maj() {
-      var c = lignes[ville.value].cells, vie = val(c[1]), loyer = val(c[zone.value]);
-      var bas = D10(vie + loyer + ass[0]), haut = D10(vie + loyer + ass[1]), vous = un(b, '.gx-vous');
+      var v = villes[ville.value], vie = +v[1], loyer = +v[2 + +zone.value];
+      var bas = D10(vie + loyer + ass[0]), haut = D10(vie + loyer + ass[1]);
+      if (isNaN(bas + haut)) throw new Error('valeur illisible');
       ecrit(b, 'total', nf(bas) + ' à ' + nf(haut) + NB + '€');
       ecrit(b, 'vie', nf(vie) + NB + '€');
       ecrit(b, 'loyer', nf(loyer) + NB + '€');
       ecrit(b, 'fois', nf(bas / salaire, 1) + ' à ' + nf(haut / salaire, 1));
       vous.style.setProperty('--a', bas / max * 100 + '%');
       vous.style.setProperty('--l', (haut - bas) / max * 100 + '%');
-      lignes.forEach(function (l, i) { [].forEach.call(l.cells, function (t, j) { t.classList.toggle('gx-moi', i === +ville.value && (j < 2 || j === +zone.value)); }); });
     }
     maj();
   };
