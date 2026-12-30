@@ -16,9 +16,9 @@
   var NB = '\u00a0', FIG = {};
   var un = function (b, s) { return b.querySelector(s); };
   var tous = function (b, s) { return Array.prototype.slice.call(b.querySelectorAll(s)); };
-  /* 1294 -> « 1 294 » ; d decimales, aucune si le nombre arrondi est entier (3, pas 3,0) */
-  function nf(x, d) {
-    if (d && Number.isInteger(+x.toFixed(d))) d = 0;
+  /* 1294 -> « 1 294 » ; d decimales, aucune si le nombre arrondi est entier (3, pas 3,0), sauf fixe : chiffre d'une colonne */
+  function nf(x, d, fixe) {
+    if (d && !fixe && Number.isInteger(+x.toFixed(d))) d = 0;
     return x.toLocaleString('fr-FR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }).replace(/[\s\u202f]/g, NB);
   }
   /* valeur d'un element : data-v, sinon le nombre affiche */
@@ -93,14 +93,16 @@
     if (/j$/.test(r)) return new Date(a, m, d.getDate() + n);
     return new Date(a, m + n, Math.min(d.getDate(), new Date(a, m + n + 1, 0).getDate()));
   }
-  /* mots -> boutons ; f(numéro) */
-  function onglets(b, f) {
-    var z = un(b, '.gx-onglets'), q = un(b, '.gx-q'), B;
+  /* mots -> boutons ; f(numéro) ; z : autre groupe que le premier de la figure. Libellé : .gx-q juste avant le groupe, sinon .gx-q, sinon le titre */
+  function onglets(b, f, z) {
+    z = z || un(b, '.gx-onglets');
+    var q = z.previousElementSibling, B;
+    if (!q || !q.classList.contains('gx-q')) q = un(b, '.gx-q') || un(b, '.gx-titre');
     q.id = q.id || 'gxq-' + b.getAttribute('data-gx');
     z.setAttribute('role', 'group'); z.setAttribute('aria-labelledby', q.id);
     B = tous(z, 'span').map(function (s, i) {
       var t = document.createElement('button');
-      t.type = 'button'; t.textContent = s.textContent; t.className = s.className;
+      t.type = 'button'; t.innerHTML = s.innerHTML; t.className = s.className;
       t.setAttribute('aria-pressed', s.className === 'on');
       t.addEventListener('click', function () {
         B.forEach(function (x) { x.className = x === t ? 'on' : ''; x.setAttribute('aria-pressed', x === t); });
@@ -207,13 +209,138 @@
     dit(+s.value); garde(un(b, '.gx-leg'), B.length, dit, function () { return +s.value; });
   };
 
+  /* ---- lot A : pays, cent euros, 13e rente, classements, cantons ---- */
+  /* curseur avec son libellé ; dit(valeur) donne le texte affiché et lu */
+  function curseur(z, titre, min, max, pas, v, dit, f) {
+    var l = document.createElement('label'), t = document.createElement('span'), r = document.createElement('b'), c = document.createElement('input');
+    l.className = 'gx-curseur'; t.textContent = titre; c.type = 'range';
+    c.min = min; c.max = max; c.step = pas; c.value = v;
+    function montre() {
+      r.textContent = dit(+c.value); c.setAttribute('aria-valuetext', r.textContent);
+      c.style.setProperty('--p', (c.value - min) / (max - min) * 100 + '%');
+    }
+    c.setAttribute('aria-label', titre);
+    c.addEventListener('input', function () { montre(); f(); mesure(z.closest('.gx')); });
+    l.appendChild(t); l.appendChild(r); l.appendChild(c); z.appendChild(l); montre();
+    return c;
+  }
+  /* le mot « vous » reste dans la figure aux deux bouts de la ligne */
+  function situe(v, t) {
+    v.style.setProperty('--a', t + '%');
+    un(v, 'i').style.marginLeft = t < 8 ? '14px' : t > 92 ? '-14px' : '';
+  }
+
+  /* Où vivent les Français : une liste, deux vues. data-g sur chaque ligne ; data-dit = une phrase par vue */
+  FIG.pays = function (b) {
+    var L = tous(b, '[data-g]'), P = table(b, 'dit')[0], k = 0, c = un(b, '.gx-clair');
+    function maj(i) {
+      k = i;
+      L.forEach(function (l) { l.hidden = l.getAttribute('data-g').indexOf(i + 1) < 0; });
+      c.textContent = P[i];
+    }
+    un(b, '.gx-suite').hidden = true; b.classList.add('gx-pret');
+    onglets(b, maj); garde(c, P.length, maj, function () { return k; });
+  };
+
+  /* Cent euros : niveau des prix du pays rapporté à celui de la France (data-france). data-ou = pays avec sa préposition */
+  FIG.cent = function (b) {
+    var fr = +b.getAttribute('data-france'), S = tous(b, '.gx-onglets>span'), a = un(b, '.gx-lien a'), base = b.getAttribute('data-lien');
+    var C = S.map(function (s) { return { v: val(un(s, 'b')), ou: s.getAttribute('data-ou'), id: s.getAttribute('data-id'), nom: s.getAttribute('data-nom') }; });
+    function points(de, a) {
+      var d = '', y, n;
+      for (y = Math.floor(de / 20); y * 20 < a; y++) { n = Math.min(20, a - y * 20); d += 'M.5 ' + (y + .5) + 'h' + (n - .99).toFixed(2); }
+      return d;
+    }
+    function maj(i) {
+      var c = C[i], x = Math.round(c.v / fr * 100);
+      if (isNaN(x)) throw new Error('valeur illisible');
+      ecrit(b, 'prix', nf(x) + NB + '€'); ecrit(b, 'ou', c.ou);
+      ecrit(b, 'ecart', nf(Math.abs(x - 100)) + NB + '€ de ' + (x > 100 ? 'plus' : 'moins'));
+      un(b, '.gx-pris').setAttribute('d', points(0, Math.min(x, 100)));
+      un(b, '.gx-sus').setAttribute('d', x > 100 ? points(100, x) : '');
+      ecrit(b, 'ville', c.nom); a.href = base + c.id;
+    }
+    onglets(b, maj);
+  };
+
+  /* 13e rente : un douzième des rentes reçues dans l'année. data-rente = la plus basse|la plus haute|pas ; data-an */
+  FIG.rente = function (b) {
+    var R = table(b, 'rente')[0].map(Number), an = b.getAttribute('data-an'), B = tous(b, '.gx-annee li'), z = un(b, '.gx-reglages');
+    var dit = function (n) { return n === 12 ? 'une rente mensuelle entière' : n + ' douzième' + (n > 1 ? 's' : '') + ' d’une rente mensuelle'; };
+    z.textContent = '';
+    var r = curseur(z, 'Rente mensuelle', R[0], R[1], R[2], R[1], function (v) { return nf(v) + NB + 'francs'; }, maj);
+    var m = curseur(z, 'Première rente reçue en', 1, 12, 1, 1, function (v) { return MOIS[v - 1] + NB + an; }, maj);
+    function maj() {
+      var n = 13 - m.value, x = Math.round(r.value * n / 12);
+      if (isNaN(x)) throw new Error('valeur illisible');
+      ecrit(b, 'treize', nf(x)); ecrit(b, 'part', dit(n));
+      B.forEach(function (l, i) {
+        l.style.setProperty('--h', (i < 12 ? r.value : x) / R[1] * 100 + '%');
+        l.classList.toggle('gx-vide', i < 12 && i < m.value - 1);
+      });
+    }
+    maj(); garde(un(b, '.gx-leg'), 12, function (i) { ecrit(b, 'part', dit(i + 1)); }, function () { return 12 - m.value; });
+  };
+
+  /* Classements : data-r sur chaque ligne = rang par classement, vide hors des dix premiers ; data-dit = phrase|classement comparé */
+  FIG.rang = function (b) {
+    var ol = un(b, 'ol'), D = table(b, 'dit'), k = 0, leg = un(b, '.gx-leg'), calme = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    var L = tous(ol, '[data-r]').map(function (e) { return { e: e, r: e.getAttribute('data-r').split('|').map(Number), n: un(e, 'b'), d: un(e, 'small') }; });
+    var mot = function (r) { return r ? (r === 1 ? '1er' : r + 'e') : 'hors top 10'; };
+    function phrase(i) { leg.textContent = D[i][0]; }
+    function maj(i) {
+      var avant = L.map(function (l) { return l.e.hidden ? null : l.e.getBoundingClientRect().top; });
+      k = i; phrase(i);
+      L.slice().sort(function (x, y) { return (x.r[i] || 99) - (y.r[i] || 99); }).forEach(function (l) {
+        l.e.hidden = !l.r[i]; l.n.textContent = l.r[i] || ''; l.d.textContent = mot(l.r[+D[i][1]]);
+        ol.appendChild(l.e);
+      });
+      if (calme || !ol.animate) return;
+      L.forEach(function (l, j) {
+        if (l.e.hidden) return;
+        var y = avant[j] === null ? null : avant[j] - l.e.getBoundingClientRect().top;
+        if (y === null) l.e.animate([{ opacity: 0 }, { opacity: 1 }], 450);
+        else if (y) l.e.animate([{ transform: 'translateY(' + y + 'px)' }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.3,.7,.2,1)' });
+      });
+    }
+    un(ol, '.gx-suite').hidden = true; b.classList.add('gx-pret');
+    onglets(b, maj); garde(leg, D.length, phrase, function () { return k; }); maj(0);
+  };
+
+  /* Cantons : carte, liste et ligne. Les primes sont lues dans la liste ; data-paliers = seuils des teintes */
+  FIG.cantons = function (b) {
+    var C = {}, N = [], svg = un(b, '.gx-cantons'), v = un(b, '.gx-vous'), S = b.getAttribute('data-paliers').split('|').map(Number), moy = +b.getAttribute('data-moyenne');
+    tous(b, '.gx-liste li').forEach(function (l) {
+      var n = un(l, 'span').textContent;
+      N.push(n); C[n] = { v: val(un(l, 'b')), a: val(un(l, 'small')), p: un(svg, '[data-n="' + n + '"]') };
+      C[n].p.setAttribute('class', 'gx-p' + S.filter(function (s) { return C[n].v >= s; }).length);
+    });
+    var T = N.map(function (n) { return C[n].v; }), bas = Math.min.apply(0, T), haut = Math.max.apply(0, T);
+    var s = liste(b, 'canton', 'Canton', N.map(function (n) { return [n, n]; }), maj);
+    function dit(c) {
+      var e = Math.round(c.v - moy);
+      ecrit(b, 'prime', nf(c.v, 2, true)); ecrit(b, 'ecart', nf(Math.abs(e)) + NB + 'francs de ' + (e > 0 ? 'plus' : 'moins')); ecrit(b, 'avant', nf(c.a, 2) + NB + 'francs');
+    }
+    function maj() {
+      var c = C[s.value], on = un(svg, '.on');
+      if (on) on.classList.remove('on');
+      c.p.classList.add('on'); svg.appendChild(c.p);
+      dit(c); situe(v, (c.v - bas) / (haut - bas) * 100);
+    }
+    svg.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-n]');
+      if (p) { s.value = p.getAttribute('data-n'); s.dispatchEvent(new Event('change')); }
+    });
+    maj(); garde(un(b, '.gx-leg'), N.length, function (i) { dit(C[N[i]]); }, function () { return N.indexOf(s.value); });
+  };
+
   function demarre() {
     tous(document, '.gx[data-gx]').forEach(function (b) {
       var f = FIG[b.getAttribute('data-gx')];
       if (!f || b.gxPret) return;
       b.gxPret = 1;
       /* une erreur laisse le graphique fixe en place */
-      try { f(b); } catch (e) { if (window.console) console.warn('graphique', b.getAttribute('data-gx'), e); }
+      try { f(b); } catch (e) { b.classList.add('gx-pret'); if (window.console) console.warn('graphique', b.getAttribute('data-gx'), e); }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarre);
